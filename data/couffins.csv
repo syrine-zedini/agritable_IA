@@ -1,0 +1,20 @@
+id,name_fr,name_ar,name_tn,description_fr,description_ar,description_tn,total_price,image_url,images,is_active,is_available,stock_quantity,created_at,updated_at,fee_per_day_late,sorting_order,discount
+e6d3ca5b-fb95-45a0-a8d8-ff3541bbf43d,Le-Couffin,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,33.12,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768825756541-7l53tj.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768825756541-7l53tj.png""]",true,true,0,2026-01-19 12:29:17.498238+00,2026-04-09 10:58:40.872509+00,0,7,17
+6672b93f-b390-48a7-901f-4dec070629ca,Couffin Ramadan,null,null,null,null,null,4.90,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1771066946308-yhxmuj.jpg,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1771066946308-yhxmuj.jpg""]",false,true,0,2026-02-14 11:02:31.360796+00,2026-04-09 11:12:32.372722+00,0,9,14.2
+951c4117-2117-4de6-b261-ecb8660e9819,Le-Couffin-Legumes,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,44.56,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1769074811571-91t7mr.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1769074811571-91t7mr.png""]",true,true,0,2026-01-19 11:44:26.391295+00,2026-04-09 11:21:09.437587+00,0,4,15
+53de6ad2-0210-4649-b1ca-b4e21f748a5c,Le-Couffin-Gourmand,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,4.90,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768823121531-a676lh.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768823121531-a676lh.png""]",true,true,0,2026-01-19 11:45:21.947391+00,2026-04-09 11:21:09.881594+00,0,5,15
+4bd15144-1251-42fb-aa4c-bb6cd2f3683d,Le-Couffin-Legumes-NonTraites,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,56.61,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768822872339-nvg.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768822872339-nvg.png""]",true,true,0,2026-01-19 11:41:14.735438+00,2026-04-09 11:21:09.881594+00,0,2,15
+a128ce52-326a-4a37-a854-1f1f0f77d0a7,Le-Couffin-Maxi,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,47.30,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768823170758-1ao3h.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768823170758-1ao3h.png""]",true,true,0,2026-01-19 11:46:11.328978+00,2026-04-09 11:12:32.372722+00,0,6,13.1
+6f78d674-bafb-471d-887a-265fc49332e1,Le Couffin Agrumes BIO,null,null,"La composition et le poids peuvent légèrement varier en fonction des récoltes de nos partenaires.
+
+Cette photo est non contractuelle.",null,null,40.50,https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768822782287-abxphm.png,"[""https://api.agritable.tn/storage/v1/object/public/products/couffins/couffin-1768822782287-abxphm.png""]",true,true,0,2026-01-19 11:39:46.470325+00,2026-04-09 11:12:35.047779+00,0,1,15

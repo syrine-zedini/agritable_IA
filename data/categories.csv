@@ -1,0 +1,14 @@
+id,parent_id,slug,name_fr,name_ar,name_tn,description_fr,description_ar,description_tn,image_url,icon_url,sort_order,is_active,created_at,updated_at
+15fd976e-eedc-4f89-bc00-446befa0215f,478fd17c-ce49-4116-826d-a0cdb8994ddf,fruits-bio-non-traite,Fruits Bio /  Non Traités,null,null,null,null,null,null,null,-1,true,null,2026-01-18 13:47:09.145241+00
+58d1fe5e-1c15-41b3-adcb-47936f726771,ec1d0a01-6861-45d2-bc8f-7628a9d8691e,accueil,Accueil,null,null,null,null,null,null,null,-1,true,null,2026-01-18 13:47:12.439548+00
+74142710-d222-4e21-a8b6-51f46475bb6d,bec54e4c-50b3-4567-a754-3bacb0d7a2ac,popin,Popin,null,null,null,null,null,null,null,-1,true,null,2026-01-18 13:47:22.122356+00
+cf8afd1a-1bbf-41c6-b856-2b7f6ab15c07,null,legumes,Legumes,null,null,null,null,null,null,null,2,true,null,2026-01-18 13:49:09.827376+00
+73dec855-ad09-4048-bd41-deece967f872,null,epicerie,Epicerie,null,null,null,null,null,null,null,4,true,null,2026-01-18 13:49:19.823223+00
+762ce3ca-f37e-44ae-8251-ec863bec0078,null,herbes,"Herbes ",,,,,,null,null,3,true,2026-01-16 00:39:24.290884+00,2026-01-22 16:27:52.951426+00
+1dce8cf8-ebab-4575-a22e-b3c258bc7c09,cf8afd1a-1bbf-41c6-b856-2b7f6ab15c07,legumes-bio-non-traites,Légumes Bio/ Non Traités,null,null,null,null,null,null,null,1,true,null,2026-01-22 16:29:12.444712+00
+5f85c016-cdb8-4842-b306-c0512e79b97f,478fd17c-ce49-4116-826d-a0cdb8994ddf,fruits-raisonnes,Fruits Raisonnés,null,null,null,null,null,null,null,2,true,null,2026-01-22 16:29:18.963082+00
+cacd6b82-387b-42ce-816c-ce1a78aa1d6c,cf8afd1a-1bbf-41c6-b856-2b7f6ab15c07,legumes-raisonnes,Légumes Raisonnés,null,null,null,null,null,null,null,2,true,null,2026-01-22 16:29:27.045551+00
+8e3427ef-dfd8-495d-b5f2-b16686ce4c1d,762ce3ca-f37e-44ae-8251-ec863bec0078,herbe-bio-non-traits,Herbe Bio/ Non Traités,,,,,,null,null,1,true,2026-01-22 11:02:12.443137+00,2026-01-22 16:29:31.234864+00
+bd1e29da-6104-4c0e-a3f8-b7697c5c5109,762ce3ca-f37e-44ae-8251-ec863bec0078,herbe-raisonns,Herbe Raisonnés,,,,,,null,null,2,true,2026-01-22 11:02:33.892576+00,2026-01-22 16:29:36.680634+00
+16ab2ee6-53e2-4377-a9ed-8ad3fe1bfcaf,73dec855-ad09-4048-bd41-deece967f872,epicerie-by-agritable,Epicerie By Agitable,,,,,,null,null,0,true,2026-01-22 11:23:00.420544+00,2026-02-14 16:05:44.526855+00
+478fd17c-ce49-4116-826d-a0cdb8994ddf,null,fruits,Fruits,null,null,null,null,null,null,null,1,true,null,2026-01-18 13:41:55.072564+00
