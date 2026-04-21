@@ -7,6 +7,7 @@ import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+import pandas as pd
 
 from models import RecommendationRequest, RecommendationResponse, HealthResponse
 from config import logger, DATA_DIR, MODEL_DIR, DEFAULT_TOP_N, HYBRID_ALPHA, API_HOST, API_PORT
@@ -37,10 +38,11 @@ async def lifespan(app: FastAPI):
             matrix, user_idx, product_idx, users, products, df = load_model_data(MODEL_DIR)
         else:
             logger.info("Données absentes. Construction de la Data initiale...")
-            data = load_all_data(DATA_DIR)
-            df = build_master_dataframe(data)
-            df_history = build_purchase_history(data)
-            all_p = data["products"]["product_id"].values
+            df = load_all_data(DATA_DIR)
+            df = build_master_dataframe(df)
+            df_history = build_purchase_history(df)
+            # On prend tous les produits uniques du Master DF pour aligner la matrice
+            all_p = df["product_id"].unique()
             matrix, user_idx, product_idx, users, products = build_user_product_matrix(df_history, all_product_ids=all_p)
             save_model_data(matrix, user_idx, product_idx, users, products, df, MODEL_DIR)
 
@@ -119,6 +121,9 @@ def recommend(req: RecommendationRequest):
             alpha=alpha
         )
 
+        logger.info(f"✨ [RECO] User: {req.user_id} | {len(recos)} products returned")
+        logger.info(f"   IDs: {recos[:3]}...") # Log des 3 premiers pour vérification
+
         return RecommendationResponse(
             user_id=req.user_id,
             product_ids=recos,
@@ -127,6 +132,57 @@ def recommend(req: RecommendationRequest):
     except Exception as e:
         logger.error(f"Erreur de recommandation critique pour {req.user_id} : {e}")
         raise HTTPException(status_code=500, detail="Échec du traitement IA")
+
+@app.post("/reload")
+def reload_model():
+    """
+    Recharge les données depuis MASTER_DATA_REFERENCE.csv et réentraîne le modèle KNN.
+    Permet de prendre en compte les nouvelles commandes immédiatement.
+    """
+    try:
+        logger.info("Rechargement manuel du modèle demandé...")
+        
+        # 1. Charger directement depuis le CSV de référence (mis à jour par Node.js)
+        master_csv_path = os.path.join(DATA_DIR, "MASTER_DATA_REFERENCE.csv")
+        if not os.path.exists(master_csv_path):
+            raise HTTPException(status_code=404, detail="MASTER_DATA_REFERENCE.csv introuvable")
+            
+        df = pd.read_csv(master_csv_path)
+        
+        # 2. Construire la matrice de recommandation à partir du CSV
+        # On ne garde que les lignes avec des commandes
+        df_history = df[df["nb_commandes"] > 0].copy()
+        
+        # On récupère tous les IDs de produits uniques pour aligner la matrice
+        all_p = df["product_id"].unique()
+        
+        matrix, user_idx, product_idx, users, products = build_user_product_matrix(df_history, all_product_ids=all_p)
+        
+        # 3. Réentraîner le modèle KNN
+        model = build_collaborative_model(matrix)
+        
+        # 4. Mettre à jour l'état global
+        state.update({
+            "matrix": matrix,
+            "user_idx": user_idx,
+            "product_idx": product_idx,
+            "users": users,
+            "products": products,
+            "model": model,
+            "df": df
+        })
+        
+        # 5. Sauvegarder sur le disque pour persistance
+        save_model_data(matrix, user_idx, product_idx, users, products, df, MODEL_DIR)
+        knn_path = os.path.join(MODEL_DIR, "knn_model.pkl")
+        save_knn_model(model, knn_path)
+        
+        logger.info("Modèle IA rechargé et réentraîné avec succès.")
+        return {"message": "Modèle rechargé avec succès", "nb_users": len(users)}
+        
+    except Exception as e:
+        logger.error(f"Erreur lors du rechargement : {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

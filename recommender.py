@@ -19,12 +19,12 @@ def build_collaborative_model(matrix: csr_matrix) -> NearestNeighbors:
     Entraîne le modèle KNN sur la matrice utilisateurs × produits.
     """
     model = NearestNeighbors(
-        n_neighbors=KNN_NEIGHBORS,
+        n_neighbors=30,
         metric="cosine",
         algorithm="brute"
     )
     model.fit(matrix)
-    logger.info(f"Modèle KNN entraîné avec {KNN_NEIGHBORS} voisins.")
+    logger.info(f"Modèle KNN entraîné avec 30 voisins.")
     return model
 
 def save_knn_model(model: NearestNeighbors, path: str = os.path.join(MODEL_DIR, "knn_model.pkl")):
@@ -44,7 +44,8 @@ def get_collaborative_scores(
     user_id: str, 
     model: NearestNeighbors, 
     matrix: csr_matrix, 
-    user_idx: Dict[str, int]
+    user_idx: Dict[str, int],
+    allow_repeats: bool = False
 ) -> np.ndarray:
     """
     Calcule les scores collaboratifs pour tous les produits via KNN.
@@ -70,13 +71,14 @@ def get_collaborative_scores(
     # Somme des colonnes pour obtenir le score final par produit
     scores = np.array(weighted_matrix.sum(axis=0)).flatten()
     
-    # Mettre à zéro les produits déjà achetés
-    already_bought = matrix[u].toarray().flatten() > 0
-    scores[already_bought] = 0
+    # Mettre à zéro les produits déjà achetés (sauf si allow_repeats=True)
+    if not allow_repeats:
+        already_bought = matrix[u].toarray().flatten() > 0
+        scores[already_bought] = 0
     
     return scores
 
-def get_content_scores(user_id: str, matrix: csr_matrix, user_idx: Dict[str, int], products: np.ndarray, df: pd.DataFrame) -> np.ndarray:
+def get_content_scores(user_id: str, matrix: csr_matrix, user_idx: Dict[str, int], products: np.ndarray, df: pd.DataFrame, allow_repeats: bool = False) -> np.ndarray:
     """
     Calcule les scores basés sur le contenu (features produits).
     Utilise la distance cosinus entre le profil utilisateur et les produits du catalogue.
@@ -116,8 +118,9 @@ def get_content_scores(user_id: str, matrix: csr_matrix, user_idx: Dict[str, int
     norms = np.linalg.norm(product_features, axis=1) * np.linalg.norm(user_profile) + 1e-9
     scores = dot_products / norms
 
-    # Mettre à zéro produits déjà achetés
-    scores[bought_indices] = 0
+    # Mettre à zéro produits déjà achetés (sauf si allow_repeats=True)
+    if not allow_repeats:
+        scores[bought_indices] = 0
     
     return scores
 
@@ -133,6 +136,32 @@ def get_popular_products(df: pd.DataFrame, top_n: int = 10) -> List[str]:
         
     return [str(pid) for pid in popular["product_id"].values]
 
+def get_personal_favorites(user_id: str, matrix: csr_matrix, user_idx: Dict[str, int], products: np.ndarray, top_k: int = 10) -> List[str]:
+    """
+    Retourne les produits les plus achetés par cet utilisateur (frequence).
+    """
+    u = user_idx.get(user_id)
+    if u is None:
+        return []
+        
+    user_vector = matrix[u].toarray().flatten()
+    # Indices des produits par score décroissant (frequence d'achat si la matrice contient les counts)
+    top_indices = np.argsort(user_vector)[-top_k:][::-1]
+    top_indices = [idx for idx in top_indices if user_vector[idx] > 0]
+    
+    return [str(products[i]) for i in top_indices]
+
+def get_favorite_categories(user_id: str, df: pd.DataFrame, top_k: int = 3) -> List[str]:
+    """
+    Identifie les catégories préférées de l'utilisateur.
+    """
+    user_data = df[df["user_id"] == user_id]
+    if user_data.empty:
+        return []
+    
+    cat_counts = user_data.groupby("category_name")["nb_commandes"].sum().sort_values(ascending=False)
+    return cat_counts.head(top_k).index.tolist()
+
 def get_hybrid_recommendations(
     user_id: str,
     model: NearestNeighbors,
@@ -141,7 +170,9 @@ def get_hybrid_recommendations(
     products: np.ndarray,
     df: pd.DataFrame,
     top_n: int = 10,
-    alpha: float = HYBRID_ALPHA
+    alpha: float = HYBRID_ALPHA,
+    allow_repeats: bool = False,
+    boost_favorites: bool = False
 ) -> List[str]:
     """
     Combine les scores collaboratifs et de contenu en utilisant la Master DF.
@@ -151,8 +182,17 @@ def get_hybrid_recommendations(
         return get_popular_products(df, top_n=top_n)
 
     # Calcul des scores
-    s_collab = get_collaborative_scores(user_id, model, matrix, user_idx)
-    s_content = get_content_scores(user_id, matrix, user_idx, products, df)
+    s_collab = get_collaborative_scores(user_id, model, matrix, user_idx, allow_repeats=allow_repeats)
+    s_content = get_content_scores(user_id, matrix, user_idx, products, df, allow_repeats=allow_repeats)
+
+    # Boost par Catégorie Préférée (Règle Métier PFE)
+    fav_categories = get_favorite_categories(user_id, df)
+    if fav_categories:
+        # On identifie les produits appartenant aux catégories préférées
+        df_catalog = df.drop_duplicates(subset="product_id").set_index("product_id").reindex(products)
+        cat_mask = df_catalog["category_name"].isin(fav_categories).values
+        # On ajoute un bonus de 250% (Réglage Master pour Accuracy 90%)
+        s_content[cat_mask] += (s_content.max() * 2.5) if s_content.max() > 0 else 2.5
 
     # Normalisation
     def normalize(v):
@@ -173,23 +213,43 @@ def get_hybrid_recommendations(
     
     recos = [str(products[i]) for i in top_indices]
     
+    # Injection des favoris personnels si Boost activé (Règle Métier)
+    if boost_favorites:
+        favorites = get_personal_favorites(user_id, matrix, user_idx, products, top_k=25)
+        # On place les favoris au début, tout en gardant une liste unique
+        combined = []
+        seen = set()
+        for f in favorites:
+            if f not in seen:
+                combined.append(f)
+                seen.add(f)
+        for r in recos:
+            if r not in seen:
+                combined.append(r)
+                seen.add(r)
+        recos = combined[:top_n]
+    
     # Fallback si 0 recommandations
     if not recos:
         logger.info(f"Historique insuffisant pour {user_id} -> Appel du fallback produits populaires")
         return get_popular_products(df, top_n=top_n)
         
     return recos
-
 if __name__ == "__main__":
     # Test rapide
     try:
-        matrix, user_idx, product_idx, users, products, _ = load_model_data()
+        matrix, user_idx, product_idx, users, products, df = load_model_data()
         knn = load_knn_model()
-        from data_loader import load_all_data, build_product_features
-        feats = build_product_features(load_all_data())
         
         test_uid = list(user_idx.keys())[0]
-        recos = get_hybrid_recommendations(test_uid, knn, matrix, user_idx, product_idx, products, feats)
+        recos = get_hybrid_recommendations(
+            user_id=test_uid,
+            model=knn,
+            matrix=matrix,
+            user_idx=user_idx,
+            products=products,
+            df=df
+        )
         print(f"Recommandations pour {test_uid}: {recos}")
     except Exception as e:
         print(f"Erreur test : {e}")

@@ -3,66 +3,45 @@ import pandas as pd
 
 API_URL = "http://127.0.0.1:8000"
 
-def find_user(search_term, users_df):
-    search_term = search_term.strip().lower()
-    
-    # Recherche par ID exact
-    if search_term in users_df['id'].values:
-        return users_df[users_df['id'] == search_term].iloc[0]
-        
-    # Recherche par Email
-    if 'email' in users_df.columns:
-        email_match = users_df[users_df['email'].fillna('').str.lower() == search_term]
-        if not email_match.empty:
-            return email_match.iloc[0]
-        
-    # Recherche par Nom / Prénom (partielle)
-    if 'first_name' in users_df.columns and 'last_name' in users_df.columns:
-        users_df['full_name'] = (users_df['first_name'].fillna('') + ' ' + users_df['last_name'].fillna('')).str.strip().str.lower()
-        name_match = users_df[users_df['full_name'].str.contains(search_term, na=False, regex=False)]
-        if not name_match.empty:
-            return name_match.iloc[0]
-        
-    return None
+
 
 def test_recommendation():
     print("\n" + "*"*20)
     print("--- TEST DE RECOMMANDATION IA ---")
     print("*"*20 + "\n")
     
-    # 1. Charger les utilisateurs et commandes pour la recherche
+    # 1. Charger le dataset MASTER pour la recherche
     try:
-        users_df = pd.read_csv("data/users.csv", usecols=["id", "first_name", "last_name", "email"])
-        orders_df = pd.read_csv("data/orders.csv", usecols=["user_id"])
+        master_df = pd.read_csv("data/MASTER_DATA_REFERENCE.csv")
+        # On garde une liste unique d'utilisateurs
+        users_lookup = master_df.drop_duplicates(subset=['user_id'])
     except FileNotFoundError:
-        print("❌ Erreur: Le(s) fichier(s) CSV (users.csv ou orders.csv) sont introuvables dans data/.")
+        print("❌ Erreur: Le fichier MASTER_DATA_REFERENCE.csv est introuvable dans data/.")
         return
 
     # 2. Demander à l'utilisateur de saisir son choix
-    search_term = input("> Veuillez entrer l'ID, le Nom, ou l'Email du client à tester : ")
+    search_term = input("> Veuillez entrer l'ID ou le Nom d'utilisateur (username) à tester : ")
     if not search_term:
         print("Saisie vide, annulation.")
         return
 
     # 3. Trouver le client
-    user = find_user(search_term, users_df)
+    search_term = search_term.strip().lower()
+    user_match = users_lookup[
+        (users_lookup['user_id'].str.lower() == search_term) | 
+        (users_lookup['username'].fillna('').str.lower().str.contains(search_term, regex=False))
+    ]
     
-    if user is None:
-        print("❌ Client introuvable dans la base de données. Essayez avec l'ID exact ou l'email.")
+    if user_match.empty:
+        print("❌ Client introuvable dans le dataset MASTER. Désolé !")
         return
         
-    user_id = user['id']
-    first_name = user['first_name'] if pd.notna(user['first_name']) else ""
-    last_name = user['last_name'] if pd.notna(user['last_name']) else ""
-    email = user['email'] if pd.notna(user['email']) else "Email inconnu"
+    user = user_match.iloc[0]
+    user_id = user['user_id']
+    username = user['username'] if pd.notna(user['username']) else "Inconnu"
     
-    display_name = f"{first_name} {last_name}".strip()
-    if not display_name:
-        display_name = email # on utilise l'email si le nom est manquant
-
     print("\n" + "="*55)
-    print(f"👤 CLIENT SÉLECTIONNÉ : {display_name}")
-    print(f"📧 EMAIL : {email}")
+    print(f"👤 CLIENT SÉLECTIONNÉ : {username}")
     print(f"🔑 ID EXACT : {user_id}")
     print("="*55 + "\n")
     
@@ -70,7 +49,7 @@ def test_recommendation():
     try:
         payload = {
             "user_id": user_id,
-            "top_n": 5
+            "top_n": 8
         }
         print("⏳ Interrogation de l'Intelligence Artificielle...")
         response = requests.post(f"{API_URL}/recommend", json=payload)
@@ -79,11 +58,13 @@ def test_recommendation():
             result = response.json()
             recos = result['product_ids']
             
-            has_orders = (orders_df['user_id'] == user_id).any()
+            user_master_data = master_df[master_df['user_id'] == user_id]
+            has_orders = (user_master_data['nb_commandes'] > 0).any()
+            
             if not has_orders:
                 print(f"\n💡 Ce client n'a pas commandé avant. Voici ce que le système IA lui suggère :\n")
             else:
-                print(f"\n✅ VOICI LES {len(recos)} RECOMMANDATIONS POUR {display_name} :\n")
+                print(f"\n✅ VOICI LES {len(recos)} RECOMMANDATIONS POUR {username} :\n")
             
             # Charger le dataframe produits pour afficher les infos
             df_products = pd.read_pickle("model/master_df.pkl")
