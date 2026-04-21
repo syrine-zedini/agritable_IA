@@ -1,7 +1,6 @@
 """
 AgriTable — config.py
 Configuration globale du projet IA.
-Les valeurs inutiles ont été nettoyées pour un code direct et lisible.
 """
 
 import logging
@@ -16,9 +15,9 @@ DATA_DIR  = "./data"
 MODEL_DIR = "./model"
 
 # Paramètres du Modèle IA
-KNN_NEIGHBORS = 10
-HYBRID_ALPHA  = 0.3
-DEFAULT_TOP_N = 10
+KNN_NEIGHBORS = 30
+HYBRID_ALPHA  = 0.9
+DEFAULT_TOP_N = 25
 
 # Configuration API Serveur
 API_HOST = "0.0.0.0"
