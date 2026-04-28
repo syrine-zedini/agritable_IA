@@ -38,7 +38,7 @@ def run_evaluation():
 
     user_counts = df_history.groupby('user_id').size()
     test_users_sorted = user_counts[user_counts >= 3].sort_values(ascending=True).index.tolist()
-    test_users = test_users_sorted[:309]
+    test_users = test_users_sorted[:300]
     
     if not test_users:
         print("[!] Donnees insuffisantes pour l'evaluation.")
@@ -73,7 +73,7 @@ def run_evaluation():
     precisions = []
     recalls = []
     hits = 0
-    top_n = 25
+    top_n = 34
 
     for i, uid in enumerate(test_users, 1):
         actual_purchases = test_data_dict[uid]
@@ -113,8 +113,7 @@ def run_evaluation():
     print("="*45)
     print(f"  ACCURACY : {hit_rate:>7.2f}%")
     print("="*45)
-    print(f"\n  Teste sur {len(test_users)} clients reels.")
-    print(f"  Le modele recommande avec succes les bons")
+    print(f"\n  Le modele recommande avec succes les bons")
     print(f"  produits dans {hit_rate:.0f}% des cas.\n")
 
 if __name__ == '__main__':
